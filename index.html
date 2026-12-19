@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WorldSecretCoding</title>
+<style>
+:root {
+  --top-bg: #3b3033;
+  --nav-bg: #ffffff;
+  --accent: #d94b76;
+  --ink: #1f2428;
+  --muted: #5f666d;
+  --line: #e2e6ea;
+  --surface: #f7f8fa;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+  color: var(--ink);
+  background: var(--surface);
+}
+.topbar {
+  background: var(--top-bg);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+}
+.brand { font-weight: 700; font-size: 16px; letter-spacing: 0.4px; }
+.actions { display: flex; gap: 8px; align-items: center; }
+.btn {
+  border: 1px solid rgba(255,255,255,0.28);
+  background: transparent;
+  color: #fff;
+  padding: 5px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.btn:hover { background: rgba(255,255,255,0.12); }
+.btn-light {
+  color: var(--ink);
+  background: #fff;
+  border-color: var(--line);
+}
+.btn-light:hover { background: #f0f2f5; }
+.btn-accent {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.nav {
+  background: var(--nav-bg);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  gap: 4px;
+  padding: 0 16px;
+  overflow-x: auto;
+}
+.tab {
+  border: 0;
+  background: transparent;
+  padding: 12px 14px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+  white-space: nowrap;
+}
+.tab.active {
+  color: var(--ink);
+  font-weight: 700;
+  border-bottom-color: var(--accent);
+}
+.container {
+  max-width: 1040px;
+  margin: 24px auto;
+  padding: 0 16px;
+}
+.card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+h1, h2, h3 { margin-top: 0; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.badge {
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eef1f4;
+  color: var(--ink);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.hidden { display: none !important; }
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 50;
+}
+.modal {
+  width: 100%;
+  max-width: 440px;
+  background: #fff;
+  border-radius: 6px;
+  padding: 20px;
+  border: 1px solid var(--line);
+}
+.field { margin-bottom: 12px; }
+.field label { display: block; font-size: 13px; margin-bottom: 4px; color: var(--muted); }
+.field input, .field textarea, .field select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 14px;
+}
+.feedback { font-size: 13px; color: var(--accent); min-height: 18px; margin-bottom: 10px; }
+.footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  padding: 28px 16px;
+}
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">WorldSecretCoding</div>
+  <div class="actions">
+    <span id="user-badge" class="badge">訪客</span>
+    <button id="btn-open-auth" class="btn" type="button">登入 / 註冊</button>
+    <button id="btn-open-admin" class="btn" type="button">Admin</button>
+    <button id="btn-logout" class="btn hidden" type="button">登出</button>
+  </div>
+</header>
+
+<nav id="nav-tabs" class="nav" aria-label="主導覽"></nav>
+
+<main class="container">
+  <section id="main-view"></section>
+</main>
+
+<footer class="footer">© The Black Glitcher</footer>
+
+<div id="auth-modal" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+      <h3 style="margin:0;">帳號系統</h3>
+      <button id="btn-close-auth" class="btn btn-light" type="button">關閉</button>
+    </div>
+    <div class="row" style="margin-bottom:12px;">
+      <button id="mode-login" class="btn btn-light" type="button">登入</button>
+      <button id="mode-register" class="btn btn-light" type="button">註冊</button>
+      <button id="mode-firebase" class="btn btn-light" type="button">Firebase 設定</button>
+    </div>
+    <form id="auth-form">
+      <div id="wrap-username" class="field">
+        <label for="auth-username">帳號名稱</label>
+        <input id="auth-username" type="text" autocomplete="username">
+      </div>
+      <div id="wrap-email" class="field">
+        <label for="auth-email">Email</label>
+        <input id="auth-email" type="email" autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="auth-password">密碼</label>
+        <input id="auth-password" type="password" autocomplete="current-password">
+      </div>
+      <div id="feedback-auth" class="feedback"></div>
+      <div class="row" style="justify-content:space-between;">
+        <button id="btn-forgot" class="btn btn-light" type="button">忘記密碼？寄送重設信</button>
+        <button id="btn-auth-submit" class="btn btn-accent" type="submit">送出</button>
+      </div>
+    </form>
+    <div id="firebase-panel" class="hidden">
+      <div class="field">
+        <label for="fb-api-key">Firebase Web API Key</label>
+        <input id="fb-api-key" type="text">
+      </div>
+      <div class="field">
+        <label for="fb-project-id">Firebase Project ID</label>
+        <input id="fb-project-id" type="text">
+      </div>
+      <div id="feedback-fb" class="feedback"></div>
+      <button id="btn-save-fb" class="btn btn-accent" type="button">儲存設定</button>
+    </div>
+  </div>
+</div>
+
+<div id="admin-modal" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+      <h3 style="margin:0;">Admin 權限管理</h3>
+      <button id="btn-close-admin" class="btn btn-light" type="button">關閉</button>
+    </div>
+    <p id="admin-state-text" style="font-size:13px;color:var(--muted);">狀態：未解鎖</p>
+    <div class="field">
+      <label for="admin-password-input">Admin 密碼</label>
+      <input id="admin-password-input" type="password" placeholder="輸入 Admin 密碼">
+    </div>
+    <div id="feedback-admin" class="feedback"></div>
+    <div class="row">
+      <button id="btn-admin-unlock" class="btn btn-accent" type="button">解鎖</button>
+      <button id="btn-admin-lock" class="btn btn-light" type="button">鎖定</button>
+      <button id="btn-admin-set-default" class="btn btn-light" type="button">初始化預設密碼</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TABS = ['首頁', '官網', '題庫', '訓練', '比賽', '功課', '討論', '評測佇列', '排名'];
+const STORAGE_KEYS = {
+  tab: 'wsc_active_tab_v1',
+  session: 'wsc_session_v1',
+  localUsers: 'wsc_users_v1',
+  fbConfig: 'wsc_fb_cfg_v1',
+  adminHash: 'wsc_admin_hash_v1',
+  adminSession: 'wsc_admin_unlocked_v1',
+  adminFail: 'wsc_admin_fail_v1',
+  posts: 'wsc_posts_v1'
+};
+const ADMIN_SALT = 'WorldSecretCoding:admin:v1';
+const ADMIN_INITIAL_SEED = 'max20140203';
+
+let activeTab = localStorage.getItem(STORAGE_KEYS.tab) || '首頁';
+let authMode = 'login';
+
+function readJSON(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function writeJSON(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function pbkdf2Hash(password, saltB64) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: Uint8Array.from(atob(saltB64), c => c.charCodeAt(0)), iterations: 120000, hash: 'SHA-256' },
+    key,
+    256
+  );
+  return btoa(String.fromCharCode(...new Uint8Array(bits)));
+}
+
+function getSession() {
+  return readJSON(STORAGE_KEYS.session, null);
+}
+
+function setSession(sess) {
+  if (sess) writeJSON(STORAGE_KEYS.session, sess);
+  else localStorage.removeItem(STORAGE_KEYS.session);
+  syncHeader();
+}
+
+function syncHeader() {
+  const sess = getSession();
+  const badge = document.getElementById('user-badge');
+  const openAuth = document.getElementById('btn-open-auth');
+  const logout = document.getElementById('btn-logout');
+  if (sess) {
+    badge.textContent = `${sess.username} (${sess.provider})`;
+    openAuth.classList.add('hidden');
+    logout.classList.remove('hidden');
+  } else {
+    badge.textContent = '訪客';
+    openAuth.classList.remove('hidden');
+    logout.classList.add('hidden');
+  }
+}
+
+function isAdminUnlocked() {
+  return sessionStorage.getItem(STORAGE_KEYS.adminSession) === '1';
+}
+
+function setAdminUnlocked(v) {
+  if (v) sessionStorage.setItem(STORAGE_KEYS.adminSession, '1');
+  else sessionStorage.removeItem(STORAGE_KEYS.adminSession);
+  syncAdminUI();
+}
+
+function syncAdminUI() {
+  const unlocked = isAdminUnlocked();
+  const stateEl = document.getElementById('admin-state-text');
+  if (stateEl) stateEl.textContent = `狀態：${unlocked ? '已解鎖（Admin）' : '未解鎖'}`;
+  document.querySelectorAll('[data-admin-only]').forEach(el => {
+    el.classList.toggle('hidden', !unlocked);
+  });
+}
+
+function renderTabs() {
+  const nav = document.getElementById('nav-tabs');
+  nav.textContent = '';
+  TABS.forEach(name => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `tab${name === activeTab ? ' active' : ''}`;
+    btn.textContent = name;
+    btn.addEventListener('click', () => {
+      activeTab = name;
+      localStorage.setItem(STORAGE_KEYS.tab, name);
+      renderTabs();
+      renderMain();
+    });
+    nav.appendChild(btn);
+  });
+}
+
+function renderMain() {
+  const main = document.getElementById('main-view');
+  main.textContent = '';
+  const card = document.createElement('div');
+  card.className = 'card';
+
+  const title = document.createElement('h1');
+  title.textContent = activeTab === '首頁' ? 'WorldSecretCoding' : activeTab;
+  card.appendChild(title);
+
+  const desc = document.createElement('p');
+  if (activeTab === '首頁') {
+    desc.textContent = '工程導向線上評測平台首頁。支援本機 PBKDF2 帳號、Firebase Email 登入與 Admin 權限控管。';
+    const badges = document.createElement('div');
+    badges.className = 'badges';
+    ['C++', 'Python', 'Rust', 'Node.js', 'GitHub Pages'].forEach(label => {
+      const b = document.createElement('span');
+      b.className = 'badge';
+      b.textContent = label;
+      badges.appendChild(b);
+    });
+    card.appendChild(desc);
+    card.appendChild(badges);
+  } else if (activeTab === '討論') {
+    desc.textContent = '公開討論區';
+    card.appendChild(desc);
+    const form = document.createElement('form');
+    form.className = 'field';
+    const ta = document.createElement('textarea');
+    ta.rows = 3;
+    ta.placeholder = '輸入討論內容';
+    const sub = document.createElement('button');
+    sub.type = 'submit';
+    sub.className = 'btn btn-accent';
+    sub.textContent = '發布';
+    form.append(ta, document.createElement('br'), sub);
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const sess = getSession();
+      if (!sess) { alert('請先登入'); return; }
+      const text = ta.value.trim();
+      if (!text) return;
+      const posts = readJSON(STORAGE_KEYS.posts, []);
+      posts.unshift({ author: sess.username, text, at: new Date().toLocaleString() });
+      writeJSON(STORAGE_KEYS.posts, posts);
+      renderMain();
+    });
+    card.appendChild(form);
+    const posts = readJSON(STORAGE_KEYS.posts, []);
+    posts.forEach(p => {
+      const item = document.createElement('div');
+      item.className = 'card';
+      const meta = document.createElement('strong');
+      meta.textContent = `${p.author} · ${p.at}`;
+      const body = document.createElement('p');
+      body.textContent = p.text;
+      item.append(meta, body);
+      card.appendChild(item);
+    });
+  } else {
+    desc.textContent = `${activeTab}模組已就緒。`;
+    card.appendChild(desc);
+    const adminBox = document.createElement('div');
+    adminBox.setAttribute('data-admin-only', '1');
+    adminBox.className = isAdminUnlocked() ? '' : 'hidden';
+    adminBox.textContent = 'Admin 管理操作區已解鎖。';
+    card.appendChild(adminBox);
+  }
+  main.appendChild(card);
+}
+
+function openAuthModal(mode = 'login') {
+  authMode = mode;
+  document.getElementById('auth-modal').classList.remove('hidden');
+  document.getElementById('feedback-auth').textContent = '';
+  const isFb = mode === 'firebase';
+  document.getElementById('auth-form').classList.toggle('hidden', isFb);
+  document.getElementById('firebase-panel').classList.toggle('hidden', !isFb);
+  document.getElementById('wrap-username').classList.toggle('hidden', mode !== 'register');
+  const fbCfg = readJSON(STORAGE_KEYS.fbConfig, { apiKey: '', projectId: '' });
+  document.getElementById('fb-api-key').value = fbCfg.apiKey || '';
+  document.getElementById('fb-project-id').value = fbCfg.projectId || '';
+}
+
+document.getElementById('btn-open-auth').addEventListener('click', () => openAuthModal('login'));
+document.getElementById('btn-close-auth').addEventListener('click', () => document.getElementById('auth-modal').classList.add('hidden'));
+document.getElementById('mode-login').addEventListener('click', () => openAuthModal('login'));
+document.getElementById('mode-register').addEventListener('click', () => openAuthModal('register'));
+document.getElementById('mode-firebase').addEventListener('click', () => openAuthModal('firebase'));
+
+document.getElementById('btn-save-fb').addEventListener('click', () => {
+  const apiKey = document.getElementById('fb-api-key').value.trim();
+  const projectId = document.getElementById('fb-project-id').value.trim();
+  writeJSON(STORAGE_KEYS.fbConfig, { apiKey, projectId });
+  document.getElementById('feedback-fb').textContent = '已儲存 Firebase 設定。';
+});
+
+document.getElementById('btn-logout').addEventListener('click', () => setSession(null));
+
+document.getElementById('auth-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const fb = readJSON(STORAGE_KEYS.fbConfig, null);
+  const email = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-password').value;
+  const usernameInput = document.getElementById('auth-username').value.trim();
+  const fbMsg = document.getElementById('feedback-auth');
+
+  if (fb && fb.apiKey) {
+    const endpoint = authMode === 'register' ? 'accounts:signUp' : 'accounts:signInWithPassword';
+    try {
+      const res = await fetch(`https://identitytoolkit.googleapis.com/v1/${endpoint}?key=${encodeURIComponent(fb.apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, returnSecureToken: true })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        fbMsg.textContent = data?.error?.message || 'Firebase 驗證失敗';
+        return;
+      }
+      setSession({ username: usernameInput || email.split('@')[0], email: data.email, provider: 'Firebase' });
+      document.getElementById('auth-modal').classList.add('hidden');
+      return;
+    } catch (_) {
+      fbMsg.textContent = '無法連線至 Firebase';
+      return;
+    }
+  }
+
+  const users = readJSON(STORAGE_KEYS.localUsers, {});
+  const key = (email || usernameInput).toLowerCase();
+  if (!key || password.length < 6) {
+    fbMsg.textContent = '請輸入有效帳號與至少 6 碼密碼';
+    return;
+  }
+  if (authMode === 'register') {
+    if (users[key]) { fbMsg.textContent = '帳號已存在'; return; }
+    const saltBytes = crypto.getRandomValues(new Uint8Array(16));
+    const saltB64 = btoa(String.fromCharCode(...saltBytes));
+    const hash = await pbkdf2Hash(password, saltB64);
+    users[key] = { username: usernameInput || email.split('@')[0], email, saltB64, hash };
+    writeJSON(STORAGE_KEYS.localUsers, users);
+    setSession({ username: users[key].username, email, provider: 'Local' });
+    document.getElementById('auth-modal').classList.add('hidden');
+  } else {
+    const u = users[key];
+    if (!u) { fbMsg.textContent = '找不到帳號'; return; }
+    const hash = await pbkdf2Hash(password, u.saltB64);
+    if (hash !== u.hash) { fbMsg.textContent = '密碼錯誤'; return; }
+    setSession({ username: u.username, email: u.email, provider: 'Local' });
+    document.getElementById('auth-modal').classList.add('hidden');
+  }
+});
+
+document.getElementById('btn-forgot').addEventListener('click', async () => {
+  const fb = readJSON(STORAGE_KEYS.fbConfig, null);
+  const email = document.getElementById('auth-email').value.trim();
+  const fbMsg = document.getElementById('feedback-auth');
+  if (!fb || !fb.apiKey) { fbMsg.textContent = '請先設定 Firebase API Key'; return; }
+  if (!email) { fbMsg.textContent = '請先輸入 Email'; return; }
+  const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=${encodeURIComponent(fb.apiKey)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requestType: 'PASSWORD_RESET', email })
+  });
+  fbMsg.textContent = res.ok ? `重設信已寄至 ${email}` : '寄送失敗';
+});
+
+document.getElementById('btn-open-admin').addEventListener('click', () => {
+  document.getElementById('feedback-admin').textContent = '';
+  document.getElementById('admin-modal').classList.remove('hidden');
+  syncAdminUI();
+});
+document.getElementById('btn-close-admin').addEventListener('click', () => document.getElementById('admin-modal').classList.add('hidden'));
+document.getElementById('btn-admin-lock').addEventListener('click', () => setAdminUnlocked(false));
+
+document.getElementById('btn-admin-set-default').addEventListener('click', async () => {
+  const hash = await sha256Hex(`${ADMIN_SALT}:${ADMIN_INITIAL_SEED}`);
+  localStorage.setItem(STORAGE_KEYS.adminHash, hash);
+  document.getElementById('feedback-admin').textContent = '已初始化預設 Admin 密碼雜湊。';
+});
+
+document.getElementById('btn-admin-unlock').addEventListener('click', async () => {
+  const fail = readJSON(STORAGE_KEYS.adminFail, { count: 0, until: 0 });
+  const now = Date.now();
+  const msg = document.getElementById('feedback-admin');
+  if (fail.until > now) {
+    msg.textContent = `請等待 ${Math.ceil((fail.until - now) / 1000)} 秒再試`;
+    return;
+  }
+  let hash = localStorage.getItem(STORAGE_KEYS.adminHash);
+  if (!hash) {
+    hash = await sha256Hex(`${ADMIN_SALT}:${ADMIN_INITIAL_SEED}`);
+    localStorage.setItem(STORAGE_KEYS.adminHash, hash);
+  }
+  const input = document.getElementById('admin-password-input').value;
+  const candidate = await sha256Hex(`${ADMIN_SALT}:${input}`);
+  if (candidate === hash) {
+    localStorage.removeItem(STORAGE_KEYS.adminFail);
+    setAdminUnlocked(true);
+    msg.textContent = '已解鎖 Admin 模式';
+  } else {
+    const count = fail.count + 1;
+    const until = count >= 5 ? now + 30000 : 0;
+    writeJSON(STORAGE_KEYS.adminFail, { count, until });
+    setAdminUnlocked(false);
+    msg.textContent = until ? '錯誤次數過多，鎖定 30 秒' : 'Admin 密碼錯誤';
+  }
+});
+
+renderTabs();
+renderMain();
+syncHeader();
+syncAdminUI();
+</script>
+</body>
+</html>
